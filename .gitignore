@@ -1,0 +1,22 @@
+# Build
+build/
+*.exe
+*.o
+*.obj
+
+# Klucz API i dane lokalne
+.env
+memory.txt
+gpt_server.pid
+*.log
+
+# Python
+__pycache__/
+.venv/
+
+# Edytor
+.vscode/
+
+# Zasoby z nieustaloną licencją - dodaj własne pliki lokalnie (patrz README)
+assets/audio/*.ogg
+assets/models/
