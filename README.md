@@ -1,5 +1,10 @@
 # Wandering Land
 
+[![CI](https://github.com/Azarion24/wandering-land/actions/workflows/ci.yml/badge.svg)](https://github.com/Azarion24/wandering-land/actions/workflows/ci.yml)
+![C11](https://img.shields.io/badge/C-11-blue)
+![raylib](https://img.shields.io/badge/raylib-5.x-black)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 A dark 3D exploration game written in C with [raylib](https://www.raylib.com). You wander across a desert planet covered in dunes, where a ziggurat stands: a remnant of a civilization from the previous cycle. You can talk to **Waldemar**, the last witness of its destruction. His replies are generated live by an OpenAI model.
 
 > The in-game dialogue is in Polish.
@@ -92,6 +97,17 @@ You can provide the API key in two ways:
 
 **Sound files** are not included. See [assets/audio/README.md](assets/audio/README.md). The game runs without them, just silently.
 
+## Tests
+
+The Python server has a pytest suite covering fact extraction, memory overwriting, prompt building and the HTTP endpoints:
+
+```bash
+pip install pytest
+pytest
+```
+
+CI builds the game on Windows (MSYS2 UCRT64) and runs these tests on every push.
+
 ## Controls
 
 | Key | Action |
@@ -118,6 +134,7 @@ util.h          # small math helpers
 gpt_client.c/h  # non-blocking HTTP client (WinHTTP) for the GPT server
 gpt_server.py   # local server: character prompt, history, memory, OpenAI
 run.bat         # build + run the game together with the server
+tests/          # pytest tests for gpt_server.py
 assets/audio/   # put the .ogg files here (see the README in that folder)
 ```
 
