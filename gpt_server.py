@@ -163,7 +163,8 @@ def extract_facts(text):
         (r"\bmieszkam (?:w|we)\s+([a-z0-9_-]{2,40})", "Miejsce: {0}"),
         (r"\bjestem\s+([a-z0-9_ -]{3,40})", "Jestem: {0}"),
         (r"\bpracuje jako\s+([a-z0-9_ -]{3,40})", "Zawod: {0}"),
-        (r"\blubie\s+([a-z0-9_ -]{3,60})", "Lubi: {0}"),
+        # skip "nie lubie" here, it is matched by the "Nie lubi" pattern below
+        (r"(?<!nie )\blubie\s+([a-z0-9_ -]{3,60})", "Lubi: {0}"),
         (r"\bnie lubie\s+([a-z0-9_ -]{3,60})", "Nie lubi: {0}"),
         (r"\bwole\s+([a-z0-9_ -]{3,60})", "Woli: {0}"),
         (r"\bzawsze\s+([a-z0-9_ -]{3,60})", "Zawsze: {0}"),
