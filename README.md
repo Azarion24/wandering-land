@@ -4,6 +4,10 @@ A dark 3D exploration game written in C with [raylib](https://www.raylib.com). Y
 
 > The in-game dialogue is in Polish.
 
+![Night over the dunes: the orb, torches and the two wisp NPCs](docs/screenshots/night-dunes.png)
+
+![The ziggurat at night](docs/screenshots/ziggurat.png)
+
 ## Features
 
 - **Procedural terrain**: dunes generated from a sum of sine waves, colored by height, rendered with a custom GLSL shader (directional sun, point lights, fog).
@@ -80,7 +84,9 @@ The script builds the game, starts the GPT server in the background, launches th
 You can provide the API key in two ways:
 
 1. copy `.env.example` to `.env` and set `OPENAI_API_KEY`, or
-2. paste the key on the start screen when the game asks for it.
+2. paste the key on the start screen when the game asks for it (or choose to play without it).
+
+<img src="docs/screenshots/api-key-screen.png" alt="API key screen" width="480">
 
 `.env` is git-ignored, so the key never ends up in the repository.
 

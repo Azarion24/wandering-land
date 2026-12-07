@@ -20,3 +20,6 @@ __pycache__/
 # Assets with unknown licenses - add your own files locally (see README)
 assets/audio/*.ogg
 assets/models/
+
+# F12 screenshots taken in-game (curated ones live in docs/screenshots/)
+/screenshot*.png
