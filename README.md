@@ -19,6 +19,38 @@ game.exe (C, raylib) ──HTTP──▶ gpt_server.py (127.0.0.1:8000) ──�
 
 Gra wysyła wiadomość gracza do lokalnego serwera w Pythonie (`gpt_server.py`). Serwer dokłada prompt postaci, krótką historię rozmowy i pamięć o graczu (`memory.txt`), pyta model i oddaje odpowiedź dopasowaną do fontu gry. Klient HTTP po stronie gry (`gpt_client.c`) korzysta z WinHTTP i działa w osobnym wątku, więc gra nie zacina się w trakcie oczekiwania.
 
+## Pamięć Waldemara
+
+Waldemar ma dwa rodzaje pamięci:
+
+| | Krótkotrwała | Długotrwała |
+|---|---|---|
+| Co pamięta | ostatnie 8 wymian w rozmowie | fakty o graczu |
+| Gdzie | w pamięci serwera | plik `memory.txt` |
+| Jak długo | do resetu rozmowy albo zamknięcia gry | między uruchomieniami gry |
+
+**Skąd biorą się fakty.** Nie wyciąga ich AI. Robi to prosty dopasowywacz wzorców w `gpt_server.py` (funkcja `extract_facts`), który szuka w Twoich wiadomościach typowych zwrotów:
+
+| Napiszesz… | W `memory.txt` pojawi się… |
+|---|---|
+| „mam na imię Mateusz” / „nazywam się…” | `Imie: mateusz` |
+| „mieszkam we Wrocławiu” | `Miejsce: wroclawiu` |
+| „jestem zmęczony” | `Jestem: zmeczony` |
+| „pracuję jako programista” | `Zawod: programista` |
+| „lubię siłownię” / „nie lubię…” | `Lubi: silownie` / `Nie lubi: …` |
+| „wolę…”, „zawsze…”, „zwykle…” | `Woli: …`, `Zawsze: …`, `Zwykle: …` |
+| „moim celem jest…” | `Cel: …` |
+
+Fakty zapisywane są bez polskich znaków, małymi literami. Pojedynczy fakt ma najwyżej 120 znaków.
+
+**Nadpisywanie.** Imię, miejsce, zawód, „jestem” i cel mogą mieć tylko jedną wartość, więc nowa informacja zastępuje starą. Pozostałe fakty (np. kilka rzeczy, które lubisz) się sumują, a duplikaty są pomijane.
+
+**Jak Waldemar z niej korzysta.** Przy każdej wiadomości serwer dokleja do zapytania całą pamięć długotrwałą i ostatnie wymiany. Dzięki temu Waldemar może nawiązać do tego, co powiedziałeś wcześniej, nawet po ponownym uruchomieniu gry.
+
+**Prywatność.** `memory.txt` leży tylko na Twoim dysku i jest w `.gitignore`. Pamiętaj jednak, że jego zawartość jest wysyłana do OpenAI razem z każdą wiadomością.
+
+**Reset.** Żeby Waldemar o Tobie zapomniał, usuń plik `memory.txt`.
+
 ## Wymagania
 
 Na razie tylko **Windows**.
