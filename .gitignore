@@ -4,7 +4,7 @@ build/
 *.o
 *.obj
 
-# Klucz API i dane lokalne
+# API key and local data
 .env
 memory.txt
 gpt_server.pid
@@ -14,9 +14,9 @@ gpt_server.pid
 __pycache__/
 .venv/
 
-# Edytor
+# Editor
 .vscode/
 
-# Zasoby z nieustaloną licencją - dodaj własne pliki lokalnie (patrz README)
+# Assets with unknown licenses - add your own files locally (see README)
 assets/audio/*.ogg
 assets/models/

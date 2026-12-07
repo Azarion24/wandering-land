@@ -1,112 +1,120 @@
 # Wandering Land
 
-Mroczna gra eksploracyjna 3D napisana w C z użyciem [raylib](https://www.raylib.com). Wędrujesz po pustynnej planecie pełnej wydm, na której stoi ziggurat — pozostałość cywilizacji z poprzedniego cyklu. Możesz porozmawiać z **Waldemarem**, ostatnim świadkiem tamtej zagłady. Jego odpowiedzi generuje na żywo model OpenAI.
+A dark 3D exploration game written in C with [raylib](https://www.raylib.com). You wander across a desert planet covered in dunes, where a ziggurat stands: a remnant of a civilization from the previous cycle. You can talk to **Waldemar**, the last witness of its destruction. His replies are generated live by an OpenAI model.
 
-## Co jest w środku
+> The in-game dialogue is in Polish.
 
-- **Proceduralny teren** — wydmy generowane z sumy fal, z kolorowaniem po wysokości, własny shader ze światłem kierunkowym i mgłą.
-- **Prawdziwy cykl dnia i nocy** — położenie słońca i faza księżyca liczone dla Wrocławia według aktualnej daty i godziny (z czasem letnim). Nocą zapalają się pochodnie.
-- **Dwie postacie NPC:**
-  - wędrowiec z klasycznym dialogiem z wyborem odpowiedzi,
-  - Waldemar — anomalia energetyczna, z którą piszesz dowolnym tekstem. Pamięta fakty o graczu (np. imię), a kula nad nim zmienia kształt w zależności od emocji w Twoich wiadomościach.
-- **Czat z polskimi znakami** — zawijanie tekstu, przewijanie, obsługa UTF-8.
+## Features
 
-## Jak to działa
+- **Procedural terrain**: dunes generated from a sum of sine waves, colored by height, rendered with a custom GLSL shader (directional sun, point lights, fog).
+- **Real day/night cycle**: the sun position and moon phase are computed for Wrocław from the current date and time, including daylight saving time. Torches light up at night.
+- **Two NPCs, both glowing wisps:**
+  - one with a classic branching dialogue tree,
+  - Waldemar, an energy anomaly you can chat with freely. He remembers facts about the player (e.g. your name), and the orb above him changes shape based on the emotions in your messages.
+- **Chat UI with Polish characters**: UTF-8 input, word wrapping, scrolling.
+
+## How it works
 
 ```
 game.exe (C, raylib) ──HTTP──▶ gpt_server.py (127.0.0.1:8000) ──▶ OpenAI API
 ```
 
-Gra wysyła wiadomość gracza do lokalnego serwera w Pythonie (`gpt_server.py`). Serwer dokłada prompt postaci, krótką historię rozmowy i pamięć o graczu (`memory.txt`), pyta model i oddaje odpowiedź dopasowaną do fontu gry. Klient HTTP po stronie gry (`gpt_client.c`) korzysta z WinHTTP i działa w osobnym wątku, więc gra nie zacina się w trakcie oczekiwania.
+The game sends the player's message to a local Python server (`gpt_server.py`). The server adds the character prompt, the recent conversation and the player memory (`memory.txt`), queries the model, and returns a reply filtered to what the game font can draw. The game-side HTTP client (`gpt_client.c`) uses WinHTTP on a worker thread, so the game never freezes while waiting for a reply.
 
-## Pamięć Waldemara
+## Waldemar's memory
 
-Waldemar ma dwa rodzaje pamięci:
+Waldemar has two kinds of memory:
 
-| | Krótkotrwała | Długotrwała |
+| | Short-term | Long-term |
 |---|---|---|
-| Co pamięta | ostatnie 8 wymian w rozmowie | fakty o graczu |
-| Gdzie | w pamięci serwera | plik `memory.txt` |
-| Jak długo | do resetu rozmowy albo zamknięcia gry | między uruchomieniami gry |
+| What | the last 8 exchanges of the conversation | facts about the player |
+| Where | in the server's memory | the `memory.txt` file |
+| How long | until the conversation is reset or the game closes | across game sessions |
 
-**Skąd biorą się fakty.** Nie wyciąga ich AI. Robi to prosty dopasowywacz wzorców w `gpt_server.py` (funkcja `extract_facts`), który szuka w Twoich wiadomościach typowych zwrotów:
+**Where the facts come from.** They are not extracted by the AI. A simple pattern matcher in `gpt_server.py` (`extract_facts`) looks for typical Polish phrases in your messages:
 
-| Napiszesz… | W `memory.txt` pojawi się… |
+| You write… | `memory.txt` gets… |
 |---|---|
-| „mam na imię Mateusz” / „nazywam się…” | `Imie: mateusz` |
-| „mieszkam we Wrocławiu” | `Miejsce: wroclawiu` |
-| „jestem zmęczony” | `Jestem: zmeczony` |
-| „pracuję jako programista” | `Zawod: programista` |
-| „lubię siłownię” / „nie lubię…” | `Lubi: silownie` / `Nie lubi: …` |
-| „wolę…”, „zawsze…”, „zwykle…” | `Woli: …`, `Zawsze: …`, `Zwykle: …` |
-| „moim celem jest…” | `Cel: …` |
+| "mam na imię Mateusz" / "nazywam się…" (my name is…) | `Imie: mateusz` |
+| "mieszkam we Wrocławiu" (I live in…) | `Miejsce: wroclawiu` |
+| "jestem zmęczony" (I am…) | `Jestem: zmeczony` |
+| "pracuję jako programista" (I work as…) | `Zawod: programista` |
+| "lubię siłownię" / "nie lubię…" (I like / I don't like…) | `Lubi: silownie` / `Nie lubi: …` |
+| "wolę…", "zawsze…", "zwykle…" (I prefer / always / usually…) | `Woli: …`, `Zawsze: …`, `Zwykle: …` |
+| "moim celem jest…" (my goal is…) | `Cel: …` |
 
-Fakty zapisywane są bez polskich znaków, małymi literami. Pojedynczy fakt ma najwyżej 120 znaków.
+Facts are stored in lowercase, without Polish diacritics, up to 120 characters each.
 
-**Nadpisywanie.** Imię, miejsce, zawód, „jestem” i cel mogą mieć tylko jedną wartość, więc nowa informacja zastępuje starą. Pozostałe fakty (np. kilka rzeczy, które lubisz) się sumują, a duplikaty są pomijane.
+**Overwriting.** Name, place, job, "I am" and goal hold a single value, so new information replaces the old one. Other facts (e.g. several things you like) accumulate, and duplicates are skipped.
 
-**Jak Waldemar z niej korzysta.** Przy każdej wiadomości serwer dokleja do zapytania całą pamięć długotrwałą i ostatnie wymiany. Dzięki temu Waldemar może nawiązać do tego, co powiedziałeś wcześniej, nawet po ponownym uruchomieniu gry.
+**How Waldemar uses it.** Every request includes the whole long-term memory and the recent exchanges, so Waldemar can refer to what you told him earlier, even after a restart.
 
-**Prywatność.** `memory.txt` leży tylko na Twoim dysku i jest w `.gitignore`. Pamiętaj jednak, że jego zawartość jest wysyłana do OpenAI razem z każdą wiadomością.
+**Privacy.** `memory.txt` stays on your disk and is git-ignored, but its content is sent to OpenAI with every message.
 
-**Reset.** Żeby Waldemar o Tobie zapomniał, usuń plik `memory.txt`.
+**Reset.** Delete `memory.txt` to make Waldemar forget you.
 
-## Wymagania
+## Requirements
 
-Na razie tylko **Windows**.
+Windows only for now.
 
-- [MSYS2](https://www.msys2.org) z kompilatorem, make i raylib (w terminalu *MSYS2 UCRT64*):
+- [MSYS2](https://www.msys2.org) with a compiler, make and raylib (in the *MSYS2 UCRT64* terminal):
   ```bash
   pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-raylib
   ```
-  i `C:\msys64\ucrt64\bin` dodane do zmiennej `PATH`
+  with `C:\msys64\ucrt64\bin` added to `PATH`
 - [CMake](https://cmake.org) 3.20+
-- Python 3 z biblioteką OpenAI:
+- Python 3 with the OpenAI library:
   ```bash
   pip install -r requirements.txt
   ```
-- Klucz API OpenAI — opcjonalny, potrzebny tylko do rozmowy z Waldemarem
+- An OpenAI API key: optional, needed only to talk to Waldemar
 
-## Uruchomienie
+## Running
 
 ```bat
 run.bat
 ```
 
-Skrypt buduje grę, uruchamia w tle serwer GPT, startuje grę, a po jej zamknięciu wyłącza serwer.
+The script builds the game, starts the GPT server in the background, launches the game, and stops the server when the game exits.
 
-Klucz API możesz podać na dwa sposoby:
+You can provide the API key in two ways:
 
-1. skopiuj `.env.example` jako `.env` i wpisz w nim `OPENAI_API_KEY`, albo
-2. wklej klucz na ekranie startowym, gdy gra o niego zapyta.
+1. copy `.env.example` to `.env` and set `OPENAI_API_KEY`, or
+2. paste the key on the start screen when the game asks for it.
 
-Plik `.env` jest w `.gitignore`, więc klucz nie trafi do repozytorium.
+`.env` is git-ignored, so the key never ends up in the repository.
 
-**Dźwięki** nie są częścią repozytorium. Szczegóły w [assets/audio/README.md](assets/audio/README.md). Bez nich gra działa, tylko po cichu.
+**Sound files** are not included. See [assets/audio/README.md](assets/audio/README.md). The game runs without them, just silently.
 
-## Sterowanie
+## Controls
 
-| Klawisz | Akcja |
+| Key | Action |
 |---|---|
-| `W` `A` `S` `D` + mysz | chodzenie i rozglądanie się |
-| `Spacja` | skok |
-| `E` | rozmowa z pobliską postacią |
-| `↑` `↓` / `1`–`5` + `Enter` | wybór odpowiedzi w dialogu |
-| `Enter` | wysłanie wiadomości do Waldemara |
-| `PgUp` `PgDn` / `↑` `↓` | przewijanie czatu |
-| `Esc` / `0` | zamknięcie dialogu |
-| `Esc` | wyjście z gry |
+| `W` `A` `S` `D` + mouse | walk and look around |
+| `Space` | jump |
+| `E` | talk to a nearby NPC |
+| `↑` `↓` / `1`–`5` + `Enter` | pick a dialogue option |
+| `Enter` | send a message to Waldemar |
+| `PgUp` `PgDn` / `↑` `↓` | scroll the chat |
+| `Esc` / `0` | close the dialogue |
+| `Esc` | quit the game |
 
-## Struktura
+## Project structure
 
 ```
-main.c          # cała gra: teren, renderowanie, kamera, NPC, dialogi, UI
-gpt_client.c/h  # nieblokujący klient HTTP (WinHTTP) do serwera GPT
-gpt_server.py   # lokalny serwer: prompt postaci, historia, pamięć, OpenAI
-run.bat         # build + uruchomienie gry razem z serwerem
-assets/audio/   # tu wrzuć pliki .ogg (patrz README w folderze)
+main.c          # game loop: camera, lighting, NPC dialogues, UI screens
+terrain.c/h     # dune height field, terrain mesh, ziggurat
+sky.c/h         # sun position, moon phase, Wrocław time zone with DST
+text.c/h        # UI font with Polish letters, word wrapping, chat helpers
+npc.c/h         # wisp rendering, orb reactions to the player's emotions
+shader.c/h      # GLSL scene shader (sun, point lights, fog)
+util.h          # small math helpers
+gpt_client.c/h  # non-blocking HTTP client (WinHTTP) for the GPT server
+gpt_server.py   # local server: character prompt, history, memory, OpenAI
+run.bat         # build + run the game together with the server
+assets/audio/   # put the .ogg files here (see the README in that folder)
 ```
 
-## Licencja
+## License
 
-Kod: [MIT](LICENSE).
+Code: [MIT](LICENSE).

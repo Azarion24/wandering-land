@@ -1,9 +1,9 @@
-# Dźwięki
+# Sounds
 
-Pliki audio nie są częścią repozytorium. Gra szuka tu dwóch plików:
+The audio files are not part of the repository. The game looks for two files here:
 
-- `creepyloop-v2.ogg` - zapętlona muzyka w tle
-- `whisper-1.ogg` - szept odtwarzany podczas rozmowy z NPC
+- `creepyloop-v2.ogg` - looping background music
+- `whisper-1.ogg` - whisper played while talking to an NPC
 
-Bez nich gra działa normalnie, tylko bez dźwięku. Darmowe dźwięki znajdziesz np. na
-[OpenGameArt](https://opengameart.org) albo [Freesound](https://freesound.org).
+Without them the game runs normally, just without sound. You can find free sounds on
+[OpenGameArt](https://opengameart.org) or [Freesound](https://freesound.org).
